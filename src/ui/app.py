@@ -48,7 +48,7 @@ def model_prediction(input_data: dict):
     """
     logger.info("Envoi des données au modèle : %s", input_data)
     try:
-        response = requests.post(f"{API_BASE_URL}/predict", json=input_data, timeout=10)
+        response = requests.post(f"{API_BASE_URL}/predict", json=input_data, timeout=30)
     except requests.exceptions.RequestException:
         logger.exception("Erreur de connexion au modèle")
         return "❌ Erreur : impossible de contacter le modèle.", None
