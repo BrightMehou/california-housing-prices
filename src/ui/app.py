@@ -5,18 +5,19 @@ et visualiser les explications SHAP associées.
 """
 
 import logging
-import os
 
 import pandas as pd
 import plotly.express as px
-import requests
 import streamlit as st
+
+from src.ui.ui_utils import model_prediction
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
+
 
 st.set_page_config(
     page_title="California housing prices",
@@ -31,47 +32,6 @@ Cette application utilise un modèle de machine learning pour prédire le prix d
 en fonction de plusieurs caractéristiques socio-démographiques et géographiques.
 """,
 )
-
-API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
-
-
-def model_prediction(input_data: dict):
-    """Envoie les données au modèle via une requête POST et retourne la prédiction formatée
-    ainsi que les valeurs SHAP pour l’explication.
-
-    Args:
-        input_data (dict): Données du logement à prédire.
-
-    Returns:
-        tuple: Message textuel avec le prix prédit, et liste des valeurs SHAP.
-
-    """
-    logger.info("Envoi des données au modèle : %s", input_data)
-    try:
-        response = requests.post(f"{API_BASE_URL}/predict", json=input_data, timeout=30)
-    except requests.exceptions.RequestException:
-        logger.exception("Erreur de connexion au modèle")
-        return "❌ Erreur : impossible de contacter le modèle.", None
-
-    if response.status_code != 200:
-        logger.error(
-            "Réponse invalide du modèle (%d) : %s",
-            response.status_code,
-            response.text,
-        )
-        return "⚠️ Erreur : le modèle a retourné une réponse incorrecte.", None
-
-    result = response.json()
-    prediction = result["prediction"][0]
-    shap_values = result.get("shap_values", [[]])[0]
-
-    logger.info("Réponse reçue du modèle : %f avec SHAP %s", prediction, shap_values)
-
-    text_output = (
-        f"💰 Le prix prédit pour le logement est : **{prediction * (10**5):,.0f} $**."
-    )
-    return text_output, shap_values
-
 
 st.subheader("🧾 Entrez les caractéristiques du logement")
 col1, col2 = st.columns(2)
@@ -131,13 +91,13 @@ if bouton:
     logger.info("Formulaire soumis par l'utilisateur.")
     prediction_text, shap_values = model_prediction(input_data)
 
-    shap_values = [round(val * 10**5, 0) for val in shap_values]
     if "Erreur" in prediction_text:
         st.error(prediction_text)
     else:
         st.success(prediction_text)
 
     if shap_values:
+        shap_values = [round(val * 10**5, 0) for val in shap_values]
         feature_names: list[str] = [
             "MedInc",
             "HouseAge",

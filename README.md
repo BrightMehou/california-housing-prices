@@ -81,7 +81,7 @@ docker compose up -d --build
 3. Lancer l’interface :
 
    ```bash
-   uv run streamlit run src/ui/app.py
+   uv run python -m streamlit run src/ui/app.py
    ```
 
 4. Lancer les tests :

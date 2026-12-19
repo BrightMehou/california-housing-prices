@@ -12,7 +12,7 @@ import pytest
 import requests
 from streamlit.testing.v1 import AppTest
 
-from src.ui.app import model_prediction
+from src.ui.ui_utils import model_prediction
 
 
 class MockResponseSuccess:

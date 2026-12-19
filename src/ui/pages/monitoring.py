@@ -1,69 +1,11 @@
 """Page Streamlit de monitoring des prédictions et du run de drift."""
 
-import json
-import logging
-import os
-from typing import Any
-
 import pandas as pd
-import requests
 import streamlit as st
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-)
-logger = logging.getLogger(__name__)
+from src.ui.ui_utils import build_metrics_dataframe, load_monitoring_data
 
 st.set_page_config(page_title="Monitoring", page_icon="📊", layout="wide")
-
-
-API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
-
-
-def fetch_json(path: str) -> Any:
-    """Récupère un endpoint JSON de l'API et retourne la réponse décodée."""
-    url = f"{API_BASE_URL.rstrip('/')}/{path.lstrip('/')}"
-    try:
-        response = requests.get(url, timeout=5)
-        response.raise_for_status()
-        return response.json()
-    except requests.RequestException:
-        logger.exception("Erreur API: %s", url)
-        st.error(f"❌ Impossible de joindre l'API : {url}")
-        return None
-
-
-def load_monitoring_data() -> dict[str, Any]:
-    """Charge les prédictions et le résultat du run de drift."""
-    predictions = fetch_json("/predictions")
-    drift_report = fetch_json("/drift")
-
-    return {
-        "predictions": predictions or [],
-        "drift_report": drift_report,
-    }
-
-
-def serialize_metric_value(value: Any) -> str:
-    """Convertit les valeurs de métrique en texte lisible et Arrow-compatible."""
-    if isinstance(value, (dict, list)):
-        return json.dumps(value, sort_keys=True)
-    if value is None:
-        return "null"
-    return str(value)
-
-
-def build_metrics_dataframe(metrics: list[dict[str, Any]]) -> pd.DataFrame:
-    """Construit un DataFrame exploitable pour l'affichage des métriques de drift."""
-    normalized_metrics = [
-        {
-            "metric_name": metric.get("metric_name", ""),
-            "value": serialize_metric_value(metric.get("value")),
-        }
-        for metric in metrics
-    ]
-    return pd.DataFrame(normalized_metrics)
 
 
 if "monitoring_data" not in st.session_state:
